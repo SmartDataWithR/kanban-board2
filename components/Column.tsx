@@ -13,6 +13,7 @@ type Props = {
   dispatch: Dispatch<BoardAction>;
 };
 
+// A column is a drawer of an index-card box: a label plate on top, cards filed below.
 export function Column({ column, cards, dispatch }: Props) {
   const { ref, isDropTarget } = useDroppable({
     id: column.id,
@@ -26,17 +27,33 @@ export function Column({ column, cards, dispatch }: Props) {
     <section
       ref={ref}
       aria-labelledby={`col-${column.id}`}
-      className={`flex flex-col gap-3 rounded-lg p-3 ${isDropTarget ? "bg-slate-200" : "bg-slate-100"}`}
+      className={`flex flex-col gap-4 rounded-drawer border p-3 transition-colors duration-200 ease-out-expo md:p-4 ${
+        isDropTarget ? "border-dashed border-accent bg-drawer-target" : "border-transparent bg-drawer"
+      }`}
     >
-      <h2 id={`col-${column.id}`} className="font-semibold text-slate-700">
-        {column.title} <span className="text-sm font-normal text-slate-500">({cards.length})</span>
+      <h2
+        id={`col-${column.id}`}
+        className="flex items-baseline justify-between gap-3 rounded-card bg-plate px-3 py-2 font-heading text-sm font-semibold tracking-wide text-plate-ink uppercase"
+      >
+        {column.title}
+        <span className="font-medium tabular-nums">
+          {cards.length}
+          <span className="sr-only"> Karten</span>
+        </span>
       </h2>
 
-      <ul className="flex min-h-12 flex-col gap-2">
-        {cards.map((card, index) => (
-          <Card key={card.id} card={card} columnId={column.id} index={index} dispatch={dispatch} />
-        ))}
-      </ul>
+      <div className="relative">
+        <ul className="flex min-h-20 flex-col gap-3">
+          {cards.map((card, index) => (
+            <Card key={card.id} card={card} columnId={column.id} index={index} dispatch={dispatch} />
+          ))}
+        </ul>
+        {cards.length === 0 && !isDropTarget && (
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-card border border-dashed border-line px-4 text-center font-body text-sm text-ink-muted">
+            Noch keine Karten. Lege unten eine an oder zieh eine hierher.
+          </p>
+        )}
+      </div>
 
       <form
         className="flex gap-2"
@@ -55,9 +72,12 @@ export function Column({ column, cards, dispatch }: Props) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Neue Karte…"
-          className="min-w-0 flex-1 rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+          className="min-h-11 min-w-0 flex-1 rounded-card border border-field-line bg-surface px-3 text-sm text-ink placeholder:text-ink-muted md:min-h-9"
         />
-        <button type="submit" className="rounded bg-slate-700 px-3 py-1 text-sm text-white hover:bg-slate-800">
+        <button
+          type="submit"
+          className="min-h-11 rounded-card bg-plate px-4 text-sm font-medium text-plate-ink transition-opacity duration-150 hover:opacity-85 md:min-h-9"
+        >
           Hinzufügen
         </button>
       </form>

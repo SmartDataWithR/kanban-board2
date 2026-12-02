@@ -13,15 +13,41 @@ type Props = {
   dispatch: Dispatch<BoardAction>;
 };
 
+const actionClass =
+  "min-h-11 min-w-11 rounded-card px-2 font-heading text-xs font-medium transition-colors duration-150 md:min-h-8 md:min-w-0";
+const fieldClass =
+  "rounded-card border border-field-line bg-surface px-3 py-2 text-ink placeholder:text-ink-muted";
+
+function GripIcon() {
+  return (
+    <svg
+      width="12"
+      height="18"
+      viewBox="0 0 12 18"
+      aria-hidden="true"
+      fill="currentColor"
+    >
+      {[3, 9].flatMap((x) =>
+        [3, 9, 15].map((y) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" />
+        )),
+      )}
+    </svg>
+  );
+}
+
+// An index card: title on top, an orange rule beneath it, the note below in the body face.
 export function Card({ card, columnId, index, dispatch }: Props) {
+  const [editing, setEditing] = useState(false);
   const { ref, handleRef, isDragging } = useSortable({
     id: card.id,
     index,
     group: columnId,
     type: "card",
     accept: "card",
+    // The drag handle is hidden while editing; without this the whole card would become the drag button.
+    disabled: editing,
   });
-  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
 
@@ -34,74 +60,113 @@ export function Card({ card, columnId, index, dispatch }: Props) {
   return (
     <li
       ref={ref}
-      className={`rounded border border-slate-200 bg-white p-2 shadow-sm ${isDragging ? "opacity-50" : ""}`}
+      className={`rounded-card border bg-surface transition-[box-shadow,transform,border-color] duration-200 ease-out-expo ${
+        isDragging
+          ? "relative z-10 -rotate-1 border-accent shadow-lift"
+          : "border-line"
+      }`}
     >
-      {editing ? (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!title.trim()) return;
-            dispatch({ type: "updateCard", cardId: card.id, title, description });
-            setEditing(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setEditing(false);
-          }}
+      {/* The handle stays mounted while editing (only hidden): dnd-kit then never makes the whole <li> its drag button. */}
+      <div className="grid grid-cols-[auto_1fr] gap-x-1 pt-2 pr-3 pb-1 pl-1">
+        <button
+          ref={handleRef}
+          type="button"
+          aria-label={`Karte „${card.title}“ verschieben`}
+          className={`flex min-h-11 min-w-8 cursor-grab touch-none items-center justify-center self-start rounded-card text-ink-muted hover:bg-hover hover:text-ink active:cursor-grabbing md:min-h-8 ${
+            editing ? "invisible" : ""
+          }`}
         >
-          <input
-            aria-label="Titel"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            autoFocus
-            className="rounded border border-slate-300 px-2 py-1 text-sm"
-          />
-          <textarea
-            aria-label="Beschreibung"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            className="rounded border border-slate-300 px-2 py-1 text-sm"
-          />
-          <div className="flex gap-2">
-            <button type="submit" className="rounded bg-slate-700 px-2 py-1 text-xs text-white">
-              Speichern
-            </button>
-            <button type="button" onClick={() => setEditing(false)} className="rounded px-2 py-1 text-xs text-slate-600">
-              Abbrechen
-            </button>
-          </div>
-        </form>
-      ) : (
-        <div className="flex items-start gap-2">
-          <button
-            ref={handleRef}
-            type="button"
-            aria-label={`Karte „${card.title}“ verschieben`}
-            className="cursor-grab touch-none px-1 text-slate-400 hover:text-slate-700"
+          <GripIcon />
+        </button>
+        {editing ? (
+          <form
+            className="flex min-w-0 flex-col gap-3 py-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!title.trim()) return;
+              dispatch({
+                type: "updateCard",
+                cardId: card.id,
+                title,
+                description,
+              });
+              setEditing(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setEditing(false);
+            }}
           >
-            ⠿
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="break-words text-sm font-medium text-slate-800">{card.title}</p>
-            {card.description && (
-              <p className="mt-1 whitespace-pre-wrap break-words text-xs text-slate-600">{card.description}</p>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-1">
-            <button type="button" onClick={startEditing} className="rounded px-1 text-xs text-slate-600 hover:bg-slate-100">
-              Bearbeiten
-            </button>
-            <button
-              type="button"
-              onClick={() => dispatch({ type: "deleteCard", cardId: card.id })}
-              className="rounded px-1 text-xs text-red-600 hover:bg-red-50"
-            >
-              Löschen
-            </button>
-          </div>
-        </div>
-      )}
+            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+              Titel
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                autoFocus
+                className={`${fieldClass} font-heading text-sm font-medium`}
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-ink-muted">
+              Beschreibung
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                className={`${fieldClass} resize-y font-body text-sm`}
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className={`${actionClass} px-3 text-ink-muted hover:bg-hover`}
+              >
+                Abbrechen
+              </button>
+              <button
+                type="submit"
+                className={`${actionClass} bg-plate px-3 text-plate-ink hover:opacity-85`}
+              >
+                Speichern
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <div className="min-w-0 py-1.5">
+              <p className="font-heading text-sm leading-snug font-medium break-words text-ink">
+                {card.title}
+              </p>
+              <div
+                className="mt-2 h-0.5 w-8 rounded-full bg-accent"
+                aria-hidden="true"
+              />
+              {card.description && (
+                <p className="mt-2 max-w-[65ch] font-body text-sm leading-relaxed whitespace-pre-wrap break-words text-ink-muted">
+                  {card.description}
+                </p>
+              )}
+            </div>
+            <div className="col-span-2 flex justify-end gap-1">
+              <button
+                type="button"
+                onClick={startEditing}
+                className={`${actionClass} text-ink-muted hover:bg-hover hover:text-ink`}
+              >
+                Bearbeiten
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch({ type: "deleteCard", cardId: card.id })
+                }
+                className={`${actionClass} text-danger hover:bg-danger-soft`}
+              >
+                Löschen
+              </button>
+            </div>
+          </>
+        )}
+      </div>
     </li>
   );
 }
