@@ -102,4 +102,50 @@ describe("moveCard", () => {
     expect(apply(before, { type: "moveCard", cardId: "zzz", toColumnId: "done", toIndex: 0 })).toBe(before);
     expect(apply(before, { type: "moveCard", cardId: "a", toColumnId: "nope", toIndex: 0 })).toBe(before);
   });
+
+  it("moves a card up to the top of its column", () => {
+    const board = apply(seeded(), { type: "moveCard", cardId: "c", toColumnId: "todo", toIndex: 0 });
+    expect(titles(board, "todo")).toEqual(["c", "a", "b"]);
+    expect(positions(board, "todo")).toEqual([0, 1, 2]);
+  });
+
+  it("returns the same board when the card is dropped where it already is", () => {
+    const before = seeded();
+    expect(apply(before, { type: "moveCard", cardId: "b", toColumnId: "todo", toIndex: 1 })).toBe(before);
+    expect(apply(before, { type: "moveCard", cardId: "c", toColumnId: "todo", toIndex: 99 })).toBe(before);
+  });
+
+  it("keeps unchanged cards as the same objects", () => {
+    const before = seeded();
+    const board = apply(before, { type: "moveCard", cardId: "c", toColumnId: "done", toIndex: 0 });
+    const byId = (b: Board, id: string) => b.cards.find((c) => c.id === id);
+    for (const id of ["a", "b", "x", "y"]) expect(byId(board, id)).toBe(byId(before, id));
+  });
+});
+
+describe("unknown ids", () => {
+  it("leaves the board untouched for update and delete", () => {
+    const before = seeded();
+    expect(apply(before, { type: "deleteCard", cardId: "zzz" })).toBe(before);
+    expect(apply(before, { type: "updateCard", cardId: "zzz", title: "t", description: "" })).toBe(before);
+  });
+});
+
+describe("invariants", () => {
+  it("keeps ids unique and positions 0..n-1 per column after mixed actions", () => {
+    const board = apply(
+      seeded(),
+      { type: "moveCard", cardId: "a", toColumnId: "doing", toIndex: 0 },
+      { type: "deleteCard", cardId: "x" },
+      add("z", "done"),
+      { type: "moveCard", cardId: "y", toColumnId: "done", toIndex: 0 },
+      { type: "moveCard", cardId: "b", toColumnId: "todo", toIndex: 5 },
+      { type: "deleteCard", cardId: "c" },
+    );
+    expect(new Set(board.cards.map((c) => c.id)).size).toBe(board.cards.length);
+    for (const col of board.columns) {
+      expect(positions(board, col.id)).toEqual(cardsInColumn(board, col.id).map((_, i) => i));
+    }
+    expect(board.cards.map((c) => c.id).sort()).toEqual(["a", "b", "y", "z"]);
+  });
 });

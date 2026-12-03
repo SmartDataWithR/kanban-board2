@@ -44,8 +44,21 @@ describe("loadBoard", () => {
     ["wrong shape", JSON.stringify({ foo: 1 })],
     ["card in unknown column", JSON.stringify({ ...createInitialBoard(), cards: [{ id: "a", columnId: "x", title: "t", description: "", position: 0 }] })],
     ["card with empty title", JSON.stringify({ ...createInitialBoard(), cards: [{ id: "a", columnId: "todo", title: " ", description: "", position: 0 }] })],
+    ["duplicate card ids", JSON.stringify({ ...createInitialBoard(), cards: [{ id: "a", columnId: "todo", title: "t", description: "", position: 0 }, { id: "a", columnId: "done", title: "u", description: "", position: 0 }] })],
+    ["duplicate column ids", JSON.stringify({ ...createInitialBoard(), columns: [{ id: "todo", title: "A", position: 0 }, { id: "todo", title: "B", position: 1 }] })],
+    ["fractional position", JSON.stringify({ ...createInitialBoard(), cards: [{ id: "a", columnId: "todo", title: "t", description: "", position: 0.5 }] })],
   ])("falls back to the initial board for %s", (_, raw) => {
     sessionStorage.setItem("kanban-board", raw);
+    expect(loadBoard()).toEqual(createInitialBoard());
+  });
+
+  it("falls back when storage access throws", () => {
+    vi.stubGlobal("sessionStorage", {
+      ...memoryStorage(),
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
     expect(loadBoard()).toEqual(createInitialBoard());
   });
 });

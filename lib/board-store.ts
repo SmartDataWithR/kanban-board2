@@ -41,7 +41,10 @@ function isBoard(value: unknown): value is Board {
   );
   if (!columnsValid) return false;
 
+  // IDs must be unique (future primary keys); duplicates would break React keys and dnd-kit.
   const columnIds = new Set(columns.map((c) => c.id));
+  if (columnIds.size !== columns.length) return false;
+  if (new Set(cards.map((c) => (isObject(c) ? c.id : undefined))).size !== cards.length) return false;
   return cards.every(
     (c) =>
       isObject(c) &&

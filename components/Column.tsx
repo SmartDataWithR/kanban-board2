@@ -5,7 +5,7 @@ import { useDroppable } from "@dnd-kit/react";
 import { CollisionPriority } from "@dnd-kit/abstract";
 import type { BoardAction } from "@/lib/board-reducer";
 import type { Card as CardData, Column as ColumnData } from "@/lib/board-types";
-import { Card } from "./Card";
+import { Card, CARD_DRAG_TYPE } from "./Card";
 
 type Props = {
   column: ColumnData;
@@ -18,8 +18,10 @@ export function Column({ column, cards, dispatch }: Props) {
   const { ref, isDropTarget } = useDroppable({
     id: column.id,
     type: "column",
-    accept: "card",
+    accept: CARD_DRAG_TYPE,
     collisionPriority: CollisionPriority.Low,
+    // Read by the German screen-reader announcements in Board.tsx.
+    data: { columnTitle: column.title },
   });
   const [title, setTitle] = useState("");
 
@@ -45,7 +47,14 @@ export function Column({ column, cards, dispatch }: Props) {
       <div className="relative">
         <ul className="flex min-h-20 flex-col gap-3">
           {cards.map((card, index) => (
-            <Card key={card.id} card={card} columnId={column.id} index={index} dispatch={dispatch} />
+            <Card
+              key={card.id}
+              card={card}
+              columnId={column.id}
+              columnTitle={column.title}
+              index={index}
+              dispatch={dispatch}
+            />
           ))}
         </ul>
         {cards.length === 0 && !isDropTarget && (

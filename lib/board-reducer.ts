@@ -35,7 +35,10 @@ function renumber(cards: Card[]): Card[] {
     list.push(card);
     byColumn.set(card.columnId, list);
   }
-  return [...byColumn.values()].flatMap((list) => list.map((card, position) => ({ ...card, position })));
+  // Unchanged cards keep their object identity, so memoized Card components skip re-rendering.
+  return [...byColumn.values()].flatMap((list) =>
+    list.map((card, position) => (card.position === position ? card : { ...card, position })),
+  );
 }
 
 const hasColumn = (board: Board, columnId: string) => board.columns.some((c) => c.id === columnId);
@@ -76,11 +79,14 @@ export function boardReducer(board: Board, action: BoardAction): Board {
       const card = board.cards.find((c) => c.id === action.cardId);
       if (!card || !hasColumn(board, action.toColumnId)) return board;
 
-      const target = cardsInColumn(board, action.toColumnId).filter((c) => c.id !== card.id);
+      const inTarget = cardsInColumn(board, action.toColumnId);
+      const target = inTarget.filter((c) => c.id !== card.id);
       const index = Math.max(0, Math.min(action.toIndex, target.length));
+      // Dropped where it already was: no change, same object (like the other no-op actions).
+      if (card.columnId === action.toColumnId && inTarget[index]?.id === card.id) return board;
       target.splice(index, 0, { ...card, columnId: action.toColumnId });
 
-      const reordered = target.map((c, position) => ({ ...c, position }));
+      const reordered = target.map((c, position) => (c.position === position ? c : { ...c, position }));
       const rest = board.cards.filter((c) => c.columnId !== action.toColumnId && c.id !== card.id);
       return { ...board, cards: renumber([...rest, ...reordered]) };
     }
